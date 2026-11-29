@@ -118,4 +118,18 @@ pytest -m "not ollama"  # só os rápidos, sem LLM
 
 No GitHub Actions ([.github/workflows/testes.yml](.github/workflows/testes.yml)), a cada push ou pull request: primeiro os testes rápidos; se passarem, os de ponta a ponta com o Ollama (o modelo é baixado a cada execução, cerca de 4,7 GB, e roda em CPU, então esse job leva vários minutos). O `api-estoque` é baixado do GitHub, fixado num commit.
 
+### Evidências dos três cenários
+
+| Cenário | Entrada | Resultado esperado | Resultado observado | Evidência |
+|---|---|---|---|---|
+| 1. Análise de estoque | `Qual a situação do estoque do produto PRD-001?` | Consultar a API, informar a quantidade atual e o estoque mínimo e classificar como **baixo** (5 un, mínimo 10) | Intenção `consultar_produto`; API `ok: True` (5 un, mínimo 10); situação `baixo`; resposta cita a quantidade e o mínimo | Notebook, seção "Produto existente"; `test_cenario_1_produto_existente` |
+| 2. Produto inexistente | `Qual o estoque do PRD-999?` | Informar que o produto não existe, sem inventar dados | Intenção `consultar_produto`; API `ok: False`, erro `produto_nao_encontrado`; resposta fixa: "Não consegui obter os dados do produto PRD-999: Produto não encontrado." | Notebook, seção "Produto inexistente e falhas da API"; `test_cenario_2_produto_inexistente` |
+| 3. Comportamento alternativo | `O que é estoque mínimo?` | Responder ao conceito sem consultar a API | Intenção `conceitual`; "API: não consultada"; resposta conceitual redigida pelo LLM | Notebook, seção "Sem consulta à API"; `test_cenario_3_pergunta_conceitual_sem_api` |
+
+Onde verificar:
+
+- Saídas salvas no [notebook](notebooks/agente_estoque.ipynb): cada pergunta mostra a intenção, o retorno da API e a resposta.
+- Testes automatizados dos três cenários com o LLM real em [tests/test_ollama.py](tests/test_ollama.py). Para reproduzir: `pytest -m ollama -v`.
+- Execuções no [GitHub Actions](https://github.com/leo-badell/Agente-de-analise-de-estoque-LangGraph-Ollama/actions/workflows/testes.yml): o job "Ponta a ponta (Ollama real)" roda os três cenários a cada push.
+
 Os testes não precisam da API no ar e **nunca alteram o `data/produtos.json` real**: cada teste usa uma cópia temporária dos dados originais (`create_app` do `api-estoque`). O caminho do `api-estoque` pode ser trocado pela variável `API_ESTOQUE_DIR` (padrão: `../api-estoque`).
